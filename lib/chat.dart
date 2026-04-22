@@ -42,17 +42,26 @@ class ChatPage extends StatelessWidget {
             child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: _db.collection('chat').orderBy("timestamp").snapshots(),
               builder: (_, snapshot) {
+                if (!snapshot.hasData) {
+                  return Text("Loading");
+                }
 
                 final docs = snapshot.data!.docs;
 
                 return ListView(
                   children: [
-                    for(var doc in docs)
-                    ListTile(
-                      leading: CircleAvatar(),
-                      title: Text(doc['message']),
-                      subtitle: Text(doc['username']),
-                    ),
+                    for (var doc in docs)
+                      Dismissible(
+                        key: Key(doc.id),
+                        confirmDismiss: (_) async => _user!.uid == doc['uid'],
+                        onDismissed: (_) => doc.reference.delete(),
+                        background: Container(color: Colors.red),
+                        child: ListTile(
+                          leading: CircleAvatar(),
+                          title: Text(doc['message']),
+                          subtitle: Text(doc['username']),
+                        ),
+                      ),
                   ],
                 );
               },
